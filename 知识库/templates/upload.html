@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识库资料上传</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 700px;
+            margin: 40px auto;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 28px; margin-bottom: 8px; }
+        .header p { font-size: 14px; opacity: 0.9; }
+        .form-container { padding: 40px 30px; }
+        .form-group { margin-bottom: 24px; }
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .form-group label .required { color: #e74c3c; margin-left: 4px; }
+        .form-group label .optional { color: #999; font-weight: 400; font-size: 12px; }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+        }
+        .form-group textarea { resize: vertical; min-height: 100px; }
+        .upload-area {
+            border: 2px dashed #d0d0d0;
+            border-radius: 12px;
+            padding: 30px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+        .upload-area:hover,
+        .upload-area.dragover { border-color: #667eea; background: #f0f4ff; }
+        .upload-area .icon { font-size: 48px; margin-bottom: 12px; }
+        .upload-area p { color: #666; font-size: 14px; }
+        .upload-area .hint { font-size: 12px; color: #999; margin-top: 8px; }
+        .file-list { margin-top: 12px; }
+        .file-list:empty { display: none; }
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            background: #e8f5e9;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .file-item .f-icon { margin-right: 8px; font-size: 16px; }
+        .file-item .f-name { flex: 1; color: #2e7d32; word-break: break-all; }
+        .file-item .f-size { color: #666; margin-right: 10px; white-space: nowrap; }
+        .file-item .f-remove {
+            color: #e74c3c;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0 4px;
+        }
+        .file-item .f-remove:hover { color: #c0392b; }
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(102,126,234,0.4); }
+        .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .toast {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 16px 32px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 9999;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .toast.show { opacity: 1; }
+        .toast.success { background: #4caf50; }
+        .toast.error { background: #f44336; }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 12px;
+            border-top: 1px solid #eee;
+        }
+        .progress-bar {
+            margin-top: 12px;
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            display: none;
+        }
+        .progress-bar.show { display: block; }
+        .progress-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s;
+            width: 0;
+        }
+        .admin-entry {
+            position: fixed;
+            top: 15px;
+            right: 20px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            font-size: 13px;
+            padding: 6px 14px;
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 20px;
+            transition: all 0.3s;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(4px);
+        }
+        .admin-entry:hover {
+            color: white;
+            background: rgba(255,255,255,0.2);
+            border-color: rgba(255,255,255,0.6);
+        }
+    </style>
+</head>
+<body>
+    <a href="/admin/login" class="admin-entry">🔐 管理员登录</a>
+    <div class="toast" id="toast"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>📚 知识库资料上传</h1>
+            <p>将您的宝贵经验分享给团队</p>
+        </div>
+        
+        <div class="form-container">
+            <form id="uploadForm">
+                <div class="form-group">
+                    <label>资料标题<span class="required">*</span></label>
+                    <input type="text" name="title" required placeholder="请输入资料标题">
+                </div>
+                
+                <div class="form-group">
+                    <label>资料类型<span class="required">*</span></label>
+                    <select name="category" required>
+                        <option value="">请选择资料类型</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>项目组<span class="required">*</span></label>
+                    <select name="project_team" required>
+                        <option value="">请选择所属项目组</option>
+                        {% for team in project_teams %}
+                        <option value="{{ team }}">{{ team }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>关联产品名称<span class="required">*</span></label>
+                    <input type="text" name="product_name" required placeholder="请输入关联的产品名称">
+                </div>
+                
+                <div class="form-group">
+                    <label>简要描述<span class="optional">（可选）</span></label>
+                    <textarea name="description" placeholder="请简要描述这份资料的内容和价值，或直接在此记录事件/经验"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>标签<span class="optional">（可选）</span></label>
+                    <input type="text" name="tags" placeholder="多个标签用逗号分隔，如：品牌,数字营销,快消">
+                </div>
+                
+                <div class="form-group">
+                    <label>上传文件<span class="optional">（可选，支持多文件）</span></label>
+                    <div class="upload-area" id="uploadArea">
+                        <div class="icon">📁</div>
+                        <p>点击选择文件，或将文件拖拽到此处</p>
+                        <p class="hint">可选择多个文件同时上传；也可不上传文件，仅以文字形式提交</p>
+                    </div>
+                    <input type="file" name="file" id="fileInput" style="display:none" multiple>
+                    <div class="file-list" id="fileList"></div>
+                    <div class="progress-bar" id="progressBar">
+                        <div class="fill" id="progressFill"></div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="submit-btn" id="submitBtn">提交上传</button>
+            </form>
+        </div>
+        
+        <div class="footer">
+            如有问题请联系系统管理员
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+        const submitBtn = document.getElementById('submitBtn');
+        const toast = document.getElementById('toast');
+        
+        let selectedFiles = [];
+        
+        function showToast(message, type = 'success') {
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+            return (bytes / 1024 / 1024 / 1024).toFixed(1) + ' GB';
+        }
+        
+        function updateFileList() {
+            fileList.innerHTML = '';
+            selectedFiles.forEach((file, index) => {
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.innerHTML = `
+                    <span class="f-icon">📄</span>
+                    <span class="f-name"></span>
+                    <span class="f-size">${formatFileSize(file.size)}</span>
+                    <span class="f-remove" title="移除" data-index="${index}">✕</span>
+                `;
+                item.querySelector('.f-name').textContent = file.name;
+                fileList.appendChild(item);
+            });
+            
+            fileList.querySelectorAll('.f-remove').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(e.target.dataset.index);
+                    selectedFiles.splice(idx, 1);
+                    updateFileList();
+                });
+            });
+        }
+        
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                for (const f of e.dataTransfer.files) {
+                    selectedFiles.push(f);
+                }
+                updateFileList();
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                for (const f of e.target.files) {
+                    selectedFiles.push(f);
+                }
+                updateFileList();
+            }
+            fileInput.value = '';
+        });
+        
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            
+            formData.delete('file');
+            selectedFiles.forEach(f => {
+                formData.append('file', f);
+            });
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = '上传中...';
+            progressBar.classList.add('show');
+            
+            try {
+                const xhr = new XMLHttpRequest();
+                
+                xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable) {
+                        const percent = (e.loaded / e.total * 100).toFixed(0);
+                        progressFill.style.width = percent + '%';
+                    }
+                };
+                
+                xhr.onload = () => {
+                    progressBar.classList.remove('show');
+                    
+                    if (xhr.status === 200) {
+                        const resp = JSON.parse(xhr.responseText);
+                        showToast(resp.message || '上传成功！', 'success');
+                        e.target.reset();
+                        selectedFiles = [];
+                        updateFileList();
+                        progressFill.style.width = '0';
+                    } else {
+                        const resp = JSON.parse(xhr.responseText);
+                        showToast(resp.error || '上传失败', 'error');
+                    }
+                    
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '提交上传';
+                };
+                
+                xhr.onerror = () => {
+                    progressBar.classList.remove('show');
+                    showToast('网络错误，请重试', 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '提交上传';
+                };
+                
+                xhr.open('POST', '/api/upload');
+                xhr.send(formData);
+                
+            } catch (error) {
+                showToast('上传失败，请重试', 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = '提交上传';
+                progressBar.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>
